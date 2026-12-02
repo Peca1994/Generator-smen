@@ -2173,15 +2173,34 @@ saveBtn.onclick = async () => {
             }
         });
 
-        // 3. A teď to teprve pošleme do Firebase
-        await setDoc(doc(db, "shifts", dateEl.value + "_" + shiftEl.value), {
+        // 3. Zabezpečení pole 'info' (počty vozů z Chat/SQS se nikdy nepřepíší prázdnými)
+        const targetShiftRef = doc(db, "shifts", dateEl.value + "_" + shiftEl.value);
+        const existingSnap = await getDoc(targetShiftRef);
+        const existingInfo = existingSnap.exists() ? (existingSnap.data().info || {}) : {};
+
+        const mergedInfo = {
+            fa: {
+                start: shiftInfo?.fa?.start || existingInfo?.fa?.start || "",
+                end:   shiftInfo?.fa?.end   || existingInfo?.fa?.end   || ""
+            },
+            sk: {
+                start: shiftInfo?.sk?.start || existingInfo?.sk?.start || "",
+                end:   shiftInfo?.sk?.end   || existingInfo?.sk?.end   || ""
+            },
+            za: {
+                start: shiftInfo?.za?.start || existingInfo?.za?.start || "",
+                end:   shiftInfo?.za?.end   || existingInfo?.za?.end   || ""
+            }
+        };
+
+        await setDoc(targetShiftRef, {
             date: dateEl.value,
             shift: shiftEl.value,
             phases: out,
-            statusSnapshot: statusSnapshot, // Teď už ukládáš správná data!
-            info: shiftInfo,
+            statusSnapshot: statusSnapshot,
+            info: mergedInfo,
             createdAt: Date.now()
-        });
+        }, { merge: true });
 
         // --- ÚSPĚCH: Moderní fajfka ---
         saveBtn.style.background = "#15803d"; 
