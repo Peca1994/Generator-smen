@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Týmová komunikace</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cloudflare.com"></script>
     <style>
     @import url('https://fonts.googleapis.com');
 
@@ -174,6 +175,23 @@
         background: #ffb100; color: #000; border: none; 
         padding: 10px 20px; border-radius: 12px; font-weight: 900; cursor: pointer;
     }
+    /* STYL FORMULÁŘE QRK (TISKOPIS) */
+.qrk-sheet-scroll { width: 100%; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+.qrk-paper { width: 1140px; min-width: 1140px; overflow: hidden; background: #ffffff; color: #000000; padding: 18px 24px; border-radius: 6px; box-shadow: 0 15px 40px rgba(0,0,0,0.6); margin: 0 auto; }
+.qrk-paper * { max-width: none !important; font-family: Arial, Helvetica, sans-serif !important; }
+.qrk-table { width: 100%; border-collapse: collapse; border: 2px solid #000; font-size: 11px; }
+.qrk-table th, .qrk-table td { border: 1px solid #000; padding: 0; vertical-align: middle; }
+.qrk-table th { background: #ffffff; font-weight: 700; text-align: center; padding: 3px 2px; }
+.qrk-input { width: 100%; background: transparent; border: none; color: #000; font-weight: 700; outline: none; padding: 2px 4px; }
+.qrk-input:disabled { color: #000; opacity: 1; }
+.qrk-slots { display: grid; grid-template-columns: repeat(6, 1fr); height: 22px; width: 100%; }
+.qrk-slot { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; cursor: pointer; user-select: none; }
+.qrk-slot:last-child { border-right: none; }
+.qrk-slot:hover { background: rgba(59, 130, 246, 0.12); }
+.qrk-slot.val-x { color: #dc2626; }
+.qrk-slot.val-slash { color: #1d4ed8; }
+.qrk-export-mode .qrk-slot { border-right: none !important; }
+.qrk-export-mode .qrk-input::placeholder { color: transparent !important; }
 </style>
 </head>
 <body>
@@ -247,14 +265,17 @@
         <p class="text-blue-100/60 text-[10px]">Správa a schvalování výměn.</p>
     </div>
 
-    <!-- Karta 2: Absence -->
-    <div onclick="window.selectTopic('absence', 'Žádosti o volno')" class="group cursor-pointer relative overflow-hidden rounded-[2.5rem] py-4 px-6 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/30 active:scale-95 transition-all">
-        <div class="mb-2 inline-flex p-3 bg-orange-400/20 rounded-xl text-orange-200">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-        </div>
-        <h3 class="text-lg font-bold text-orange-100 mb-1">Žádosti o volno</h3>
-        <p class="text-orange-100/60 text-[10px]">Dovolené a paragrafy.</p>
-    </div>
+   <!-- Karta 2: Denní sledování QRK -->
+<div onclick="window.selectTopic('qrk', 'Denní sledování QRK')" class="group cursor-pointer relative overflow-hidden rounded-[2.5rem] py-4 px-6 bg-orange-500/20 hover:bg-orange-500/30 border border-orange-400/30 active:scale-95 transition-all">
+  <div class="mb-2 inline-flex p-3 bg-orange-400/20 rounded-xl text-orange-200">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 11l3 3L22 4"></path>
+      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+    </svg>
+  </div>
+  <h3 class="text-lg font-bold text-orange-100 mb-1">Denní sledování QRK</h3>
+  <p class="text-orange-100/60 text-[10px]">Záznam závad podle hodin a export.</p>
+</div>
 
     <!-- Karta 3: Pokec -->
     <div onclick="window.selectTopic('pokec', 'SQS & Závady')" class="group cursor-pointer relative overflow-hidden rounded-[2.5rem] py-4 px-6 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 active:scale-95 transition-all">
@@ -354,7 +375,10 @@ const topicData = {
                </span>`, 
         icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><polyline points="21 3 21 8 16 8"></polyline></svg>' 
     },
-    'absence': { desc: "Zde podávejte <strong>oficiální žádosti</strong> o dovolenou nebo paragraf.", icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' },
+    'qrk': { 
+  desc: "<strong>Denní sledování závad QRK</strong>. Kliknutím do časového úseku v hodině zapíšete závadu (červené <b>X</b> = opraveno, modré <b>/</b> = neopraveno).", 
+  icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>' 
+},
     'pokec': { 
     desc: "<strong>SQS Tracker & Závady</strong>. Sledujte aktuální závady a informace o směně.", 
     icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffb100" stroke-width="3"><path d="M3 3v18h18"></path><path d="M18 9l-5 5-2-2-4 4"></path></svg>' 
@@ -388,7 +412,12 @@ window.selectTopic = (id, name) => {
     document.getElementById("absenceForm").style.display = (id === 'absence') ? 'block' : 'none';
     const pokecInput = document.querySelector(".chat-input-container");
     if (pokecInput) pokecInput.style.display = (id === 'pokec') ? 'block' : 'none';
-    startChatListener(id);
+    if (id === 'qrk') {
+  if (chatUnsubscribe) chatUnsubscribe();
+  renderQrkSection();
+} else {
+  startChatListener(id);
+}
 };
 
 window.showTopics = () => {
@@ -491,8 +520,17 @@ async function loadNicknames() {
 
 
 onAuthStateChanged(auth, async (u) => { 
-    if (u) await loadNicknames(); 
-    else window.location.href = "index.html"; 
+    if (u) {
+        await loadNicknames();
+        // Jakmile se načtou role z DB, okamžitě překreslíme otevřenou sekci
+        if (currentTopicId === 'qrk') {
+            window.renderQrkSection();
+        } else if (currentTopicId) {
+            startChatListener(currentTopicId);
+        }
+    } else {
+        window.location.href = "index.html"; 
+    }
 });
 
 // --- HLAVNÍ POSLUCHAČ ZPRÁV ---
@@ -576,27 +614,27 @@ function startChatListener(topicId) {
     <div style="background:rgba(255,255,255,0.04); padding:10px 4px; border-radius:15px; border:1px solid rgba(255,255,255,0.08); text-align:center;">
         <label style="display:block; color:#777; font-size:8px; text-transform:uppercase; margin-bottom:6px; font-weight:900;">Fabia</label>
         <div style="display:flex; align-items:center; gap:3px;">
-            <input id="faStart" type="text" inputmode="numeric" placeholder="" value="${sData.info?.fa?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
+            <input id="faStart" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.fa?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
             <span style="color:rgba(255,255,255,0.1); font-size:10px;">/</span>
-            <input id="faEnd" type="text" inputmode="numeric" placeholder="" value="${sData.info?.fa?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
+            <input id="faEnd" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.fa?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
         </div>
     </div>
     <!-- SCALA / KAMIQ -->
     <div style="background:rgba(255,255,255,0.04); padding:10px 4px; border-radius:15px; border:1px solid rgba(255,255,255,0.08); text-align:center;">
         <label style="display:block; color:#777; font-size:8px; text-transform:uppercase; margin-bottom:6px; font-weight:900;">Scala/Kam</label>
         <div style="display:flex; align-items:center; gap:3px;">
-            <input id="skStart" type="text" inputmode="numeric" placeholder="" value="${sData.info?.sk?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
+            <input id="skStart" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.sk?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
             <span style="color:rgba(255,255,255,0.1); font-size:10px;">/</span>
-            <input id="skEnd" type="text" inputmode="numeric" placeholder="" value="${sData.info?.sk?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
+            <input id="skEnd" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.sk?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
         </div>
     </div>
     <!-- ZÁSOBNÍK -->
     <div style="background:rgba(255,255,255,0.04); padding:10px 4px; border-radius:15px; border:1px solid rgba(255,255,255,0.08); text-align:center;">
         <label style="display:block; color:#777; font-size:8px; text-transform:uppercase; margin-bottom:6px; font-weight:900;">Zásobník</label>
         <div style="display:flex; align-items:center; gap:3px;">
-            <input id="zaStart" type="text" inputmode="numeric" placeholder="" value="${sData.info?.za?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
+            <input id="zaStart" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.za?.start || ''}" ${!isAdmin?'disabled':''} class="mini-input">
             <span style="color:rgba(255,255,255,0.1); font-size:10px;">/</span>
-            <input id="zaEnd" type="text" inputmode="numeric" placeholder="" value="${sData.info?.za?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
+            <input id="zaEnd" onchange="window.saveProjects(true)" type="text" inputmode="numeric" placeholder="" value="${sData.info?.za?.end || ''}" ${!isAdmin?'disabled':''} class="mini-input" style="color:#2ecc71;">
         </div>
     </div>
 </div>
@@ -1143,43 +1181,41 @@ window.changeSqsView = function(newDate, newShift) {
     startChatListener('pokec');
 };
 
-// UPRAV window.saveProjects, aby bralo tyto vybrané hodnoty:
-window.saveProjects = async () => {
+window.saveProjects = async (silent = false) => {
     const d = window.currentSqsDate;
     let s = window.currentSqsShift;
-    const btn = document.querySelector('button[onclick="window.saveProjects()"]');
+    const btn = document.querySelector('button[onclick*="saveProjects"]');
     
     if (!d || !s) return;
 
     let dbShift = s.toLowerCase();
-    if (dbShift.includes('ranní')) dbShift = 'ranni';
+    if (dbShift.includes('ranní') || dbShift === 'ranni') dbShift = 'ranni';
     else if (dbShift.includes('odpo')) dbShift = 'odpo';
-    else if (dbShift.includes('noční')) dbShift = 'noc'; // Sjednoceno na tvé 'noc'
+    else if (dbShift.includes('noční') || dbShift === 'noc') dbShift = 'noc';
 
     const docId = `${d}_${dbShift}`;
 
     const payload = {
         info: {
             fa: { 
-                start: document.getElementById("faStart").value, 
-                end: document.getElementById("faEnd").value 
+                start: document.getElementById("faStart")?.value ?? "", 
+                end:   document.getElementById("faEnd")?.value ?? "" 
             },
             sk: { 
-                start: document.getElementById("skStart").value, 
-                end: document.getElementById("skEnd").value 
+                start: document.getElementById("skStart")?.value ?? "", 
+                end:   document.getElementById("skEnd")?.value ?? "" 
             },
             za: { 
-                start: document.getElementById("zaStart").value, 
-                end: document.getElementById("zaEnd").value 
+                start: document.getElementById("zaStart")?.value ?? "", 
+                end:   document.getElementById("zaEnd")?.value ?? "" 
             }
         }
     };
 
     try {
-        // Použijeme tvůj osvědčený setDoc, který ti fungoval
         await setDoc(doc(db, "shifts", docId), payload, { merge: true });
         
-        if (btn) {
+        if (btn && !silent) {
             const originalText = btn.innerText;
             btn.innerText = "Uloženo ✓";
             btn.style.background = "rgba(34, 197, 94, 0.15)"; 
@@ -1192,7 +1228,7 @@ window.saveProjects = async () => {
             }, 1500);
         }
     } catch (e) {
-        console.error("Chyba:", e);
+        console.error("Chyba při ukládání plánů:", e);
     }
 };
 
@@ -1449,6 +1485,613 @@ window.confirmFix = function(id, btn) {
         btn.style.opacity = "0.5";
         window.fixSqs(id);
     }
+};
+// =========================================================================
+// --- SEKCE QRK: DENNÍ SLEDOVÁNÍ ZÁVAD ---
+// =========================================================================
+const DEFAULT_QRK_OPERATIONS = [
+  "Stírací těsnění (vnější)",
+  "Vedení skla a blendy",
+  "Kryt madla přitahovače",
+  "Zpětné zrcátko vnější",
+  "", "", "", "", "", "", "", ""
+];
+let currentQrkState = null;
+
+window.changeQrkView = function(newDate, newShift) {
+  if (newDate) window.currentQrkDate = newDate;
+  if (newShift) window.currentQrkShift = newShift;
+  window.renderQrkSection();
+};
+
+function getQrkHourLabels(shiftName) {
+  if (shiftName === 'Ranní') {
+    return ["06:00-07:00", "07:00-08:00", "08:00-09:00", "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00", "13:00-14:00"];
+  } else if (shiftName === 'Odpolední') {
+    return ["14:00-15:00", "15:00-16:00", "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00", "20:00-21:00", "21:00-22:00"];
+  } else {
+    return ["22:00-23:00", "23:00-00:00", "00:00-01:00", "01:00-02:00", "02:00-03:00", "03:00-04:00", "04:00-05:00", "05:00-06:00"];
+  }
+}
+
+window.renderQrkSection = async function() {
+  const chatBox = document.getElementById("chatBox");
+  const currentUserEmail = auth.currentUser && auth.currentUser.email ? auth.currentUser.email.toLowerCase().trim() : "";
+  const isAdmin = userRoles[currentUserEmail] === "admin";
+  const defaultInspector = allNicknames[currentUserEmail] || "";
+
+  if (!window.currentQrkDate) {
+    const sInfo = getCurrentShiftInfo();
+    window.currentQrkDate = sInfo.date;
+    window.currentQrkShift = sInfo.shift;
+  }
+
+  let dbS = window.currentQrkShift.toLowerCase();
+  if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
+  else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
+  else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
+
+  const docId = window.currentQrkDate + "_" + dbS;
+  let saved = null;
+  try {
+    const snap = await getDoc(doc(db, "qrk_reports", docId));
+    if (snap.exists()) saved = snap.data();
+  } catch (err) {
+    console.error("Chyba načítání QRK:", err);
+  }
+
+  const shiftLetter = "B";
+  const formattedDateCz = new Date(window.currentQrkDate).toLocaleDateString('cs-CZ');
+
+  const defaultOps15 = [
+    "Stírací těsnění (vnější )",
+    "Vedení skla a blendy",
+    "Kryt madla přitahovače",
+    "Zpětné zrcátko vnější",
+    "", "", "", "", "", "", "", "", "", "", ""
+  ];
+
+  currentQrkState = {
+    pocetVozu: (saved && saved.pocetVozu) ? saved.pocetVozu : "",
+    model: (saved && saved.model) ? saved.model : "Sk270, SK3703_4",
+    smena: (saved && saved.smena) ? saved.smena : shiftLetter,
+    kontroloval: (saved && saved.kontroloval !== undefined) ? saved.kontroloval : (isAdmin ? defaultInspector : ""),
+    datumText: (saved && saved.datumText) ? saved.datumText : formattedDateCz,
+    rows: (saved && saved.rows) ? saved.rows : defaultOps15.map(function(op) {
+      return {
+        por: "", typ: "", operace: op, vinik: "", zav: "", alarm: "",
+        slots: new Array(48).fill(""),
+        info: ""
+      };
+    })
+  };
+
+  const disAttr = isAdmin ? "" : "disabled";
+  const allShiftTimes = [
+    ["06:00-07:00", "07:00-08:00", "08:00-09:00", "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00", "13:00-14:00"],
+    ["14:00-15:00", "15:00-16:00", "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00", "20:00-21:00", "21:00-22:00"],
+    ["22:00-23:00", "23:00-00:00", "00:00-01:00", "01:00-02:00", "02:00-03:00", "03:00-04:00", "04:00-05:00", "05:00-06:00"]
+  ];
+
+  let shiftTabsHtml = "";
+  ['Ranní', 'Odpolední', 'Noční'].forEach(function(s) {
+    const bg = (window.currentQrkShift === s) ? '#f59e0b' : 'transparent';
+    const col = (window.currentQrkShift === s) ? '#000' : '#666';
+    shiftTabsHtml += '<div onclick="window.changeQrkView(null,\'' + s + '\')" style="padding:8px 16px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:900;text-transform:uppercase;background:' + bg + ';color:' + col + ';">' + s + '</div>';
+  });
+
+     let hoursThHtml = "";
+  for (let i = 0; i < 8; i++) {
+    hoursThHtml += '<th style="width:78px;font-size:8px;line-height:1.15;padding:2px 3px;background:#ffffff;">';
+    hoursThHtml += '<div style="display:flex;justify-content:space-between;align-items:flex-start;">';
+    hoursThHtml += '<span style="font-weight:700;font-size:8px;white-space:nowrap;">' + (i + 1) + '. hod</span>';
+    hoursThHtml += '<span style="font-weight:400;font-size:6.5px;text-align:right;line-height:1.15;">' + allShiftTimes[0][i] + '<br>' + allShiftTimes[1][i] + '<br>' + allShiftTimes[2][i] + '</span>';
+    hoursThHtml += '</div></th>';
+  }
+  hoursThHtml += '<th style="width:40px;font-size:8px;line-height:1.15;padding:2px 1px;vertical-align:top;background:#ffffff;">Info</th>';
+
+    let actionBarHtml = "";
+  if (isAdmin) {
+    actionBarHtml += '<button id="saveQrkBtn" onclick="window.saveQrkReport()" style="background:#22c55e;color:white;border:none;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;">Uložit sledování</button>';
+  } else {
+    actionBarHtml += '<span style="color:#94a3b8;font-size:12px;align-self:center;">Režim prohlížení (úpravy jen pro adminy)</span>';
+  }
+  actionBarHtml += '<button id="downloadQrkBtn" onclick="window.downloadQrkPng()" style="background:#2563eb;color:white;border:none;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;">Stáhnout sledování</button>';
+
+  let html = '';
+  html += '<div style="text-align:center;margin-bottom:20px;display:flex;flex-direction:column;align-items:center;gap:12px;">';
+  html += '<div style="display:flex;background:rgba(255,255,255,0.05);padding:4px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);">' + shiftTabsHtml + '</div>';
+  html += '<input type="date" value="' + window.currentQrkDate + '" onchange="window.changeQrkView(this.value,null)" style="background:none;border:none;color:#fff;font-size:18px;font-weight:900;text-align:center;cursor:pointer;outline:none;">';
+  html += '</div>';
+  html += '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:15px;">' + actionBarHtml + '</div>';
+
+  html += '<div class="qrk-sheet-scroll">';
+  html += '<div id="qrkPrintableSheet" class="qrk-paper">';
+
+  // Horní hlavička papíru
+  html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding:0 15px;">';
+  html += '<div style="font-size:10px;font-weight:600;color:#222;padding-top:6px;">INTERNAL</div>';
+  html += '<div style="text-align:right;line-height:1.25;">';
+  html += '<div style="font-size:14px;font-weight:700;">Škoda Auto a.s.</div>';
+  html += '<div style="font-size:16px;font-weight:900;">Denní sledování závad QRK</div>';
+  html += '</div></div>';
+
+  // Model uprostřed nad tabulkou
+  html += '<div style="text-align:center;font-size:14px;font-weight:900;margin-bottom:6px;">';
+  html += 'Model: <input type="text" id="qrkModel" value="' + currentQrkState.model + '" ' + disAttr + ' style="border:none;font-weight:900;font-size:14px;width:160px;text-align:left;outline:none;">';
+  html += '</div>';
+
+  // Hlavní tabulka (celková šířka 1092px přesně sedí do 1140px papíru)
+  html += '<table class="qrk-table" style="width:1092px;table-layout:fixed;margin:0 auto;">';
+  html += '<colgroup>';
+  html += '<col style="width:28px;">';  // 1. Poř.
+  html += '<col style="width:32px;">';  // 2. Tým
+  html += '<col style="width:205px;">'; // 3. Operace
+  html += '<col style="width:34px;">';  // 4. Viník
+  html += '<col style="width:34px;">';  // 5. Záv.
+  html += '<col style="width:39px;">';  // 6. Alarm
+  html += '<col style="width:28px;">';  // 7. /
+  html += '<col style="width:28px;">';  // 8. X
+  html += '<col style="width:78px;">';  // 9. 1. hod
+  html += '<col style="width:78px;">';  // 10. 2. hod
+  html += '<col style="width:78px;">';  // 11. 3. hod
+  html += '<col style="width:78px;">';  // 12. 4. hod
+  html += '<col style="width:78px;">';  // 13. 5. hod
+  html += '<col style="width:78px;">';  // 14. 6. hod
+  html += '<col style="width:78px;">';  // 15. 7. hod
+  html += '<col style="width:78px;">';  // 16. 8. hod
+  html += '<col style="width:40px;">';  // 17. Info
+  html += '</colgroup>';
+
+  html += '<thead>';
+  html += '<tr style="height:30px;">';
+  html += '<th colspan="5" style="text-align:left;padding:2px 6px;background:#ffffff;font-weight:400;font-size:10px;vertical-align:top;">Počet vozů:<br><input type="text" id="qrkPocetVozu" value="' + currentQrkState.pocetVozu + '" ' + disAttr + ' style="border:none;width:100%;font-weight:700;font-size:12px;outline:none;"></th>';
+  html += '<th rowspan="2" style="font-size:8.5px;line-height:1.15;background:#ffffff;">Alarm<br>Vozy/<br>hod</th>';
+  html += '<th colspan="2" style="font-size:9px;background:#ffffff;">Součet</th>';
+
+  // Spojená buňka Směna + B (přesně přes 1. hod a 2. hod)
+  html += '<th colspan="2" style="padding:0;background:#ffffff;">';
+  html += '<div style="display:flex;height:30px;width:100%;align-items:stretch;">';
+  html += '<div style="width:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;background:#ffffff;">Směna</div>';
+  html += '<div style="width:50%;display:flex;align-items:center;justify-content:center;background:#f1f5f9;">';
+  html += '<input type="text" id="qrkSmena" value="' + currentQrkState.smena + '" ' + disAttr + ' style="width:100%;text-align:center;border:none;background:transparent;font-weight:900;font-size:15px;outline:none;">';
+  html += '</div></div></th>';
+
+  // Spojená buňka Kontroloval + jméno (přes 3. hod až 6. hod)
+  html += '<th colspan="4" style="background:#ffffff;text-align:left;padding:0 6px;vertical-align:middle;">';
+  html += '<div style="display:flex;align-items:center;gap:6px;">';
+  html += '<span style="font-size:9px;font-weight:400;white-space:nowrap;">Kontroloval:</span>';
+  html += '<input type="text" id="qrkKontroloval" value="' + currentQrkState.kontroloval + '" ' + disAttr + ' placeholder="Jméno" style="flex:1;border:none;font-weight:900;font-size:15px;text-align:center;outline:none;">';
+  html += '</div></th>';
+
+  // Spojená buňka Dne + datum (přes 7. hod, 8. hod a Info)
+  html += '<th colspan="3" style="background:#ffffff;text-align:left;padding:0 6px;vertical-align:middle;">';
+  html += '<div style="display:flex;align-items:center;gap:6px;">';
+  html += '<span style="font-size:9px;font-weight:400;white-space:nowrap;">Dne:</span>';
+  html += '<input type="text" id="qrkDatumText" value="' + currentQrkState.datumText + '" ' + disAttr + ' style="width:110px;border:none;font-weight:900;font-size:14px;text-align:center;outline:none;">';
+  html += '</div></th>';
+  html += '</tr>';
+
+  html += '<tr>';
+  html += '<th style="font-size:9px;background:#ffffff;">Poř.</th>';
+  html += '<th style="font-size:9px;background:#ffffff;">Tým</th>';
+  html += '<th style="font-size:9px;background:#ffffff;">Operace</th>';
+  html += '<th style="font-size:9px;background:#ffffff;">Viník</th>';
+  html += '<th style="font-size:9px;background:#ffffff;">Záv.</th>';
+  html += '<th style="font-size:12px;background:#ffffff;">/</th>';
+  html += '<th style="font-size:12px;background:#ffffff;">X</th>';
+  html += hoursThHtml;
+  html += '</tr>';
+  html += '</thead>';
+
+  html += '<tbody id="qrkTableBody">' + renderQrkRowsHtml(isAdmin) + '</tbody>';
+
+  html += '</tbody>';
+    html += '</table>';
+
+  // Spodní obdélník přes celou šířku tabulky (1094px), rozdělený čistě na 2 poloviny
+  html += '<div style="display:flex;width:1094px;margin:0 auto;border:2px solid #000;border-top:none;height:56px;background:#ffffff;box-sizing:border-box;">';
+  html += '<div style="width:50%;border-right:1.5px solid #000;"></div>';
+  html += '<div style="width:50%;padding:3px 8px;font-size:7.5px;line-height:1.25;display:flex;flex-direction:column;justify-content:center;">';
+  html += '<div>Indexy závad dle KKV</div>';
+  html += '<div>X &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Opravená závada</div>';
+  html += '<div>/ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Neopravená závada</div>';
+  html += '<div style="font-weight:700;">Červená - závada vyhledaná pracovníkem QRK a nezaznamenaná v KKV</div>';
+  html += '<div style="font-weight:700;">Modrá - závada zaznamenaná v KKV</div>';
+  html += '</div>';
+  html += '</div>';
+
+  // Patička dole pod celým formulářem
+  html += '<div style="display:flex;justify-content:space-between;font-size:7px;color:#222;margin-top:10px;padding:0 15px;">';
+  html += '<div style="line-height:1.3;">Ev. č. / Reg. No.: PF 001 S1<br>Platnost od / Valid from: 01. 01. 2024<br>Ověřeno dne/ Verified:</div>';
+  html += '<div style="align-self:flex-end;">Škoda Auto a.s., tř. Václava Klementa 869, Mladá Boleslav II, 293 01 Mladá Boleslav, Czech Republic</div>';
+  html += '<div style="align-self:flex-end;font-weight:600;">INTERNÍ/INTERNAL &nbsp;&nbsp;&nbsp;&nbsp; 1/1</div>';
+  html += '</div>';
+
+  html += '</div>';
+  html += '</div>';
+
+  chatBox.innerHTML = html;
+  chatBox.style.height = "auto";
+  chatBox.style.overflow = "visible";
+};
+
+function renderQrkRowsHtml(isAdmin) {
+  const disAttr = isAdmin ? "" : "disabled";
+  const q = String.fromCharCode(39);
+  let rowsHtml = "";
+
+  currentQrkState.rows.forEach(function(row, rIdx) {
+    let countSlash = 0;
+    let countX = 0;
+    row.slots.forEach(function(s) {
+      if (s === "/") countSlash++;
+      if (s === "X") countX++;
+    });
+
+    let hoursHtml = "";
+    for (let h = 0; h < 8; h++) {
+      let slotsHtml = "";
+      for (let m = 0; m < 6; m++) {
+        const slotIdx = h * 6 + m;
+        const val = row.slots[slotIdx] || "";
+        const cls = val === "X" ? "val-x" : (val === "/" ? "val-slash" : "");
+        const clickAttr = isAdmin ? 'onclick="window.toggleQrkSlot(' + rIdx + ',' + slotIdx + ',this)"' : "";
+        slotsHtml += '<div class="qrk-slot ' + cls + '" ' + clickAttr + '>' + val + '</div>';
+      }
+      hoursHtml += '<td><div class="qrk-slots">' + slotsHtml + '</div></td>';
+    }
+
+    const makeInp = function(field, val, center) {
+      const cClass = center ? " text-center" : "";
+      return '<input type="text" class="qrk-input' + cClass + '" value="' + (val || "") + '" ' + disAttr + ' onchange="window.updateQrkField(' + rIdx + ',' + q + field + q + ',this.value)">';
+    };
+
+    const rowBg = (rIdx % 2 === 0) ? "#e5e7eb" : "#ffffff";
+rowsHtml += '<tr style="height:21px;background:' + rowBg + ';">';
+    rowsHtml += '<td>' + makeInp("por", row.por, true) + '</td>';
+    rowsHtml += '<td>' + makeInp("typ", row.typ, true) + '</td>';
+    rowsHtml += '<td>' + makeInp("operace", row.operace, false) + '</td>';
+    rowsHtml += '<td>' + makeInp("vinik", row.vinik, true) + '</td>';
+    rowsHtml += '<td>' + makeInp("zav", row.zav, true) + '</td>';
+    rowsHtml += '<td>' + makeInp("alarm", row.alarm, true) + '</td>';
+    rowsHtml += '<td id="qrk-sum-slash-' + rIdx + '" style="text-align:center;font-weight:900;color:#1d4ed8;font-size:12px;">' + (countSlash || "-") + '</td>';
+rowsHtml += '<td id="qrk-sum-x-' + rIdx + '" style="text-align:center;font-weight:900;color:#dc2626;font-size:12px;">' + (countX || "-") + '</td>';
+    rowsHtml += hoursHtml;
+    rowsHtml += '<td>' + makeInp("info", row.info, false) + '</td>';
+    rowsHtml += '</tr>';
+  });
+
+  return rowsHtml;
+}
+window.toggleQrkSlot = function(rIdx, slotIdx, el) {
+const cur = currentQrkState.rows[rIdx].slots[slotIdx];
+const next = cur === "" ? "X" : (cur === "X" ? "/" : "");
+currentQrkState.rows[rIdx].slots[slotIdx] = next;
+el.innerText = next;
+el.classList.remove("val-x", "val-slash");
+if (next === "X") el.classList.add("val-x");
+if (next === "/") el.classList.add("val-slash");
+let countSlash = 0;
+let countX = 0;
+currentQrkState.rows[rIdx].slots.forEach(function(s) {
+if (s === '/') countSlash++;
+if (s === 'X') countX++;
+});
+document.getElementById('qrk-sum-slash-' + rIdx).innerText = countSlash || '-';
+document.getElementById('qrk-sum-x-' + rIdx).innerText = countX || '-';
+};
+window.updateQrkField = function(rIdx, field, val) {
+currentQrkState.rows[rIdx][field] = val;
+};
+window.saveQrkReport = async function() {
+  const btn = document.getElementById("saveQrkBtn");
+  if (!currentQrkState) return;
+  currentQrkState.model = document.getElementById("qrkModel").value;
+  currentQrkState.pocetVozu = document.getElementById("qrkPocetVozu").value;
+  currentQrkState.smena = document.getElementById("qrkSmena").value;
+  currentQrkState.kontroloval = document.getElementById("qrkKontroloval").value;
+  currentQrkState.datumText = document.getElementById("qrkDatumText").value;
+
+  let dbS = window.currentQrkShift.toLowerCase();
+  if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
+  else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
+  else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
+  const docId = window.currentQrkDate + "_" + dbS;
+
+  try {
+    btn.innerText = "Ukládám...";
+    await setDoc(doc(db, "qrk_reports", docId), {
+      pocetVozu: currentQrkState.pocetVozu,
+      model: currentQrkState.model,
+      smena: currentQrkState.smena,
+      kontroloval: currentQrkState.kontroloval,
+      datumText: currentQrkState.datumText,
+      rows: currentQrkState.rows,
+      date: window.currentQrkDate,
+      shift: window.currentQrkShift,
+      updatedAt: serverTimestamp(),
+      updatedBy: (auth.currentUser && auth.currentUser.email) ? auth.currentUser.email : ""
+    });
+     btn.innerText = "Uloženo ✓";
+    setTimeout(function() { btn.innerText = "Uložit sledování"; }, 2000);
+  } catch (e) {
+    console.error("Chyba ukládání QRK:", e);
+    alert("Chyba Firebase: " + e.message);
+    btn.innerText = "Chyba při ukládání";
+    setTimeout(function() { btn.innerText = "Uložit sledování"; }, 2000);
+  }
+};
+window.downloadQrkPng = function() {
+  const btn = document.getElementById("downloadQrkBtn");
+  if (!currentQrkState) return;
+
+  const origText = btn ? btn.innerText : "Stáhnout sledování";
+  if (btn) btn.innerText = "Generuji obrázek...";
+
+  try {
+    // Načteme aktuální hodnoty z políček
+    const modelVal = document.getElementById("qrkModel").value || "";
+    const pocetVal = document.getElementById("qrkPocetVozu").value || "";
+    const smenaVal = document.getElementById("qrkSmena").value || "";
+    const kontrVal = document.getElementById("qrkKontroloval").value || "";
+    const datumVal = document.getElementById("qrkDatumText").value || "";
+
+    const scale = 2;
+    const W = 1050;
+    const H = 640;
+    const canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    // Bílý papír
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#000000";
+
+    // Horní hlavička papíru
+    ctx.font = "600 10px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("INTERNAL", 35, 34);
+
+    ctx.textAlign = "right";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("Škoda Auto a.s.", W - 35, 34);
+    ctx.font = "bold 16px Arial";
+    ctx.fillText("Denní sledování závad QRK", W - 35, 54);
+
+    // Model uprostřed
+    ctx.textAlign = "center";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("Model: " + modelVal, W / 2, 74);
+
+    // Rozměry sloupců tabulky (celkem 17 sloupců)
+    const x0 = 22;
+    const y0 = 84;
+    const cols = new Array(26, 30, 205, 32, 32, 36, 26, 26, 68, 68, 68, 68, 68, 68, 68, 68, 36);
+    const colX = [x0];
+    for (let i = 0; i < cols.length; i++) {
+      colX.push(colX[i] + cols[i]);
+    }
+    const tableW = colX[colX.length - 1] - x0;
+
+    const hRow1 = 30;
+    const hRow2 = 34;
+    const rowH = 21;
+    const numRows = currentQrkState.rows.length;
+    const tableH = hRow1 + hRow2 + numRows * rowH;
+
+    // Jemné tónování pod písmenem B (sloupec index 9)
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(colX[9], y0, cols[9], hRow1);
+
+    // Zebra pruhy řádků (0, 2, 4... šedé)
+    for (let r = 0; r < numRows; r++) {
+      const ry = y0 + hRow1 + hRow2 + r * rowH;
+      ctx.fillStyle = (r % 2 === 0) ? "#e5e7eb" : "#ffffff";
+      ctx.fillRect(x0, ry, tableW, rowH);
+    }
+
+    // Mřížka tabulky
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 1;
+
+    // Vodorovné čáry
+    const drawLine = function(x1, y1, x2, y2, lw) {
+      ctx.beginPath();
+      ctx.lineWidth = lw || 1;
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    };
+
+    drawLine(x0, y0, x0 + tableW, y0, 2);
+    drawLine(x0, y0 + hRow1, colX[5], y0 + hRow1, 1);
+    drawLine(colX[6], y0 + hRow1, x0 + tableW, y0 + hRow1, 1);
+    drawLine(x0, y0 + hRow1 + hRow2, x0 + tableW, y0 + hRow1 + hRow2, 1.5);
+
+    for (let r = 1; r <= numRows; r++) {
+      const ry = y0 + hRow1 + hRow2 + r * rowH;
+      drawLine(x0, ry, x0 + tableW, ry, r === numRows ? 2 : 1);
+    }
+
+    // Svislé čáry v 1. řádku hlavičky (bez čáry mezi Směna a B)
+    [0, 5, 6, 8, 10, 14, 17].forEach(function(ci) {
+      drawLine(colX[ci], y0, colX[ci], y0 + hRow1, (ci === 0 || ci === 17) ? 2 : 1);
+    });
+
+    // Svislé čáry od 2. řádku hlavičky dolů
+    for (let ci = 0; ci <= cols.length; ci++) {
+      const topY = (ci === 5) ? y0 : (y0 + hRow1);
+      drawLine(colX[ci], topY, colX[ci], y0 + tableH, (ci === 0 || ci === cols.length) ? 2 : 1);
+    }
+
+    // Texty v 1. řádku hlavičky
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "left";
+    ctx.font = "10px Arial";
+    ctx.fillText("Počet vozů:", colX[0] + 5, y0 + 11);
+    ctx.font = "bold 12px Arial";
+    ctx.fillText(pocetVal, colX[0] + 5, y0 + 25);
+
+    ctx.textAlign = "center";
+    ctx.font = "bold 8.5px Arial";
+    ctx.fillText("Alarm", colX[5] + cols[5] / 2, y0 + 22);
+    ctx.fillText("Vozy/", colX[5] + cols[5] / 2, y0 + 33);
+    ctx.fillText("hod", colX[5] + cols[5] / 2, y0 + 44);
+
+    ctx.font = "bold 9px Arial";
+    ctx.fillText("Součet", (colX[6] + colX[8]) / 2, y0 + 18);
+    ctx.fillText("Směna", colX[8] + cols[8] / 2, y0 + 18);
+    ctx.font = "bold 15px Arial";
+    ctx.fillText(smenaVal, colX[9] + cols[9] / 2, y0 + 20);
+
+    ctx.textAlign = "left";
+    ctx.font = "9px Arial";
+    ctx.fillText("Kontroloval:", colX[10] + 6, y0 + 18);
+    ctx.textAlign = "center";
+    ctx.font = "bold 15px Arial";
+    ctx.fillText(kontrVal, (colX[10] + colX[14]) / 2 + 20, y0 + 20);
+
+    ctx.textAlign = "left";
+    ctx.font = "9px Arial";
+    ctx.fillText("Dne:", colX[14] + 6, y0 + 18);
+    ctx.textAlign = "center";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText(datumVal, (colX[14] + colX[17]) / 2 + 10, y0 + 20);
+
+    // Texty ve 2. řádku hlavičky
+    const yH2 = y0 + hRow1;
+    ctx.font = "bold 9px Arial";
+    ctx.fillText("Poř.", colX[0] + cols[0] / 2, yH2 + 20);
+    ctx.fillText("Tým", colX[1] + cols[1] / 2, yH2 + 20);
+    ctx.fillText("Operace", colX[2] + cols[2] / 2, yH2 + 20);
+    ctx.fillText("Viník", colX[3] + cols[3] / 2, yH2 + 20);
+    ctx.fillText("Záv.", colX[4] + cols[4] / 2, yH2 + 20);
+    ctx.font = "bold 12px Arial";
+    ctx.fillText("/", colX[6] + cols[6] / 2, yH2 + 21);
+    ctx.fillText("X", colX[7] + cols[7] / 2, yH2 + 21);
+
+    const allTimes = [
+      ["06:00-07:00", "07:00-08:00", "08:00-09:00", "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00", "13:00-14:00"],
+      ["14:00-15:00", "15:00-16:00", "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00", "20:00-21:00", "21:00-22:00"],
+      ["22:00-23:00", "23:00-00:00", "00:00-01:00", "01:00-02:00", "02:00-03:00", "03:00-04:00", "04:00-05:00", "05:00-06:00"]
+    ];
+       for (let h = 0; h < 8; h++) {
+      const leftX = colX[8 + h] + 3;
+      const rightX = colX[8 + h] + cols[8 + h] - 3;
+      ctx.textAlign = "left";
+      ctx.font = "bold 8px Arial";
+      ctx.fillText((h + 1) + ". hod", leftX, yH2 + 10);
+
+      ctx.textAlign = "right";
+      ctx.font = "6.5px Arial";
+      ctx.fillText(allTimes[0][h], rightX, yH2 + 10);
+      ctx.fillText(allTimes[1][h], rightX, yH2 + 20);
+      ctx.fillText(allTimes[2][h], rightX, yH2 + 30);
+    }
+    ctx.textAlign = "center";
+    ctx.font = "bold 8.5px Arial";
+    ctx.fillText("Info", colX[16] + cols[16] / 2, yH2 + 11);
+
+    // Data v řádcích
+    currentQrkState.rows.forEach(function(row, rIdx) {
+      const ry = y0 + hRow1 + hRow2 + rIdx * rowH;
+      const midY = ry + 14;
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      ctx.font = "bold 10px Arial";
+      ctx.fillText(row.por || "", colX[0] + cols[0] / 2, midY);
+      ctx.fillText(row.typ || "", colX[1] + cols[1] / 2, midY);
+      ctx.textAlign = "left";
+      ctx.fillText(row.operace || "", colX[2] + 4, midY);
+      ctx.textAlign = "center";
+      ctx.fillText(row.vinik || "", colX[3] + cols[3] / 2, midY);
+      ctx.fillText(row.zav || "", colX[4] + cols[4] / 2, midY);
+      ctx.fillText(row.alarm || "", colX[5] + cols[5] / 2, midY);
+
+      let cSlash = 0, cX = 0;
+      row.slots.forEach(function(s) {
+        if (s === "/") cSlash++;
+        if (s === "X") cX++;
+      });
+
+      ctx.font = "bold 11px Arial";
+      ctx.fillStyle = cSlash > 0 ? "#1d4ed8" : "#000000";
+      ctx.fillText(cSlash > 0 ? String(cSlash) : "-", colX[6] + cols[6] / 2, midY);
+      ctx.fillStyle = cX > 0 ? "#dc2626" : "#000000";
+      ctx.fillText(cX > 0 ? String(cX) : "-", colX[7] + cols[7] / 2, midY);
+
+      // Sloty po 10 minutách
+      for (let h = 0; h < 8; h++) {
+        const slotW = cols[8 + h] / 6;
+        for (let m = 0; m < 6; m++) {
+          const val = row.slots[h * 6 + m];
+          if (val) {
+            ctx.fillStyle = (val === "X") ? "#dc2626" : "#1d4ed8";
+            ctx.font = "bold 12px Arial";
+            ctx.fillText(val, colX[8 + h] + m * slotW + slotW / 2, midY + 1);
+          }
+        }
+      }
+
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "left";
+      ctx.font = "bold 10px Arial";
+      ctx.fillText(row.info || "", colX[16] + 4, midY);
+    });
+
+       // Spodní spojený obdélník přes celou šířku tabulky (x0 až x0 + tableW), rozdělený na 2 poloviny
+    const boxX = x0;
+    const boxY = y0 + tableH;
+    const boxW = tableW;
+    const boxH = 56;
+    ctx.strokeStyle = "#000000";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+    drawLine(boxX + boxW / 2, boxY, boxX + boxW / 2, boxY + boxH, 1.5);
+
+    const legX = boxX + boxW / 2 + 8;
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "left";
+    ctx.font = "7.5px Arial";
+    ctx.fillText("Indexy závad dle KKV", legX, boxY + 11);
+    ctx.fillText("X        Opravená závada", legX, boxY + 21);
+    ctx.fillText("/         Neopravená závada", legX, boxY + 31);
+    ctx.font = "bold 7.5px Arial";
+    ctx.fillText("Červená - závada vyhledaná pracovníkem QRK a nezaznamenaná v KKV", legX, boxY + 42);
+    ctx.fillText("Modrá - závada zaznamenaná v KKV", legX, boxY + 52);
+
+    // Patička
+    const footY = boxY + boxH + 18;
+    ctx.font = "7px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("Ev. č. / Reg. No.: PF 001 S1", 35, footY);
+    ctx.fillText("Platnost od / Valid from: 01. 01. 2024", 35, footY + 10);
+    ctx.fillText("Ověřeno dne/ Verified:", 35, footY + 20);
+
+    ctx.textAlign = "center";
+    ctx.fillText("Škoda Auto a.s., tř. Václava Klementa 869, Mladá Boleslav II, 293 01 Mladá Boleslav, Czech Republic", W / 2, footY + 20);
+
+    ctx.textAlign = "right";
+    ctx.font = "600 7px Arial";
+    ctx.fillText("INTERNÍ/INTERNAL      1/1", W - 35, footY + 20);
+
+    // Stažení souboru
+    const link = document.createElement("a");
+    link.download = "QRK_" + window.currentQrkDate + "_" + window.currentQrkShift + ".png";
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  } catch (e) {
+    console.error("Chyba kreslení:", e);
+    alert("Chyba: " + e.message);
+  } finally {
+    if (btn) btn.innerText = origText;
+  }
 };
 </script>
 </body>
