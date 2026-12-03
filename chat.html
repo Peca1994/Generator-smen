@@ -363,6 +363,7 @@ const sqsViniciMap = {
 const POSITIONS = ["DP-L", "DP-P", "ZRC-L", "ZRC-P", "T-L", "T-P", "AGR-LP", "AGR-PP", "AGR-PZ", "AGR-LZ", "MOT-L", "MOT-P", "LEP-LP", "LEP-PP", "LEP-Z", "REPRO-L", "REPRO-P", "VYP1-L", "VYP1-P", "VYP2-L", "VYP2-P", "PR-L", "PR-P", "ZAM-L", "ZAM-P", "VET", "VET2", "VET3", "INST", "INST2", "INST3"];
 
 let allNicknames = {}; 
+let allSurnames = {};
 let userRoles = {}; 
 let currentTopicId = null; 
 let chatUnsubscribe = null;
@@ -480,10 +481,13 @@ async function loadNicknames() {
     snap.forEach(docSnap => {
         const d = docSnap.data(); 
         const jmeno = d.fName || d.name || "Host";
+        const celeJmeno = (d.surname || d.fullName || d.name || d.fName || "").trim();
+        const prijmeni = celeJmeno ? celeJmeno.split(/\s+/)[0] : jmeno;
         const email = d.email?.replace(/["']/g, '').trim().toLowerCase();
         
         if (email) {
             allNicknames[email] = jmeno;
+            allSurnames[email] = prijmeni;
             userRoles[email] = d.role || "user"; 
             
             // Pokud se email v DB shoduje s přihlášeným uživatelem, uložíme si jeho jméno
@@ -1503,6 +1507,73 @@ window.changeQrkView = function(newDate, newShift) {
   if (newShift) window.currentQrkShift = newShift;
   window.renderQrkSection();
 };
+window.shiftQrkDay = function(dayOffset) {
+  const parts = window.currentQrkDate.split("-");
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  d.setDate(d.getDate() + dayOffset);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  window.changeQrkView(y + "-" + m + "-" + day, null);
+};
+
+window.parseQrkManualDate = function(val) {
+  const clean = val.trim().replace(/\s+/g, "");
+  const m = clean.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  if (!m) {
+    alert("Zadej datum ve formátu DD.MM.RRRR (např. 4.12.2026)");
+    window.renderQrkSection();
+    return;
+  }
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const year = Number(m[3]);
+  const testDate = new Date(year, month - 1, day);
+  if (testDate.getFullYear() !== year || testDate.getMonth() !== month - 1 || testDate.getDate() !== day) {
+    alert("Neplatné datum.");
+    window.renderQrkSection();
+    return;
+  }
+  const iso = year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+  window.changeQrkView(iso, null);
+};
+
+window.shiftQrkWeek = function(weekOffset) {
+  const parts = window.currentQrkDate.split("-");
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  d.setDate(d.getDate() + (weekOffset * 7));
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  window.changeQrkView(y + "-" + m + "-" + day, null);
+};
+
+window.toggleQrkKtMenu = function() {
+  const menu = document.getElementById("qrkKtDropdown");
+  if (!menu) return;
+  const isHidden = menu.style.display === "none";
+  menu.style.display = isHidden ? "block" : "none";
+  if (isHidden) {
+    // Automaticky odroluje na aktuálně vybraný týden
+    const activeEl = menu.querySelector('div[style*="rgba(139,92,246,0.3)"]');
+    if (activeEl) activeEl.scrollIntoView({ block: "center" });
+  }
+};
+
+window.selectQrkKt = function(targetKt) {
+  const parts = window.currentQrkDate.split("-");
+  const curYear = Number(parts[0]);
+  const jan4 = new Date(curYear, 0, 4);
+  const jan4Day = jan4.getDay() || 7;
+  const mondayWeek1 = new Date(curYear, 0, 4 - (jan4Day - 1));
+  const targetMonday = new Date(mondayWeek1);
+  targetMonday.setDate(mondayWeek1.getDate() + (targetKt - 1) * 7);
+
+  const y = targetMonday.getFullYear();
+  const m = String(targetMonday.getMonth() + 1).padStart(2, "0");
+  const d = String(targetMonday.getDate()).padStart(2, "0");
+  window.changeQrkView(y + "-" + m + "-" + d, null);
+};
 
 function getQrkHourLabels(shiftName) {
   if (shiftName === 'Ranní') {
@@ -1518,7 +1589,8 @@ window.renderQrkSection = async function() {
   const chatBox = document.getElementById("chatBox");
   const currentUserEmail = auth.currentUser && auth.currentUser.email ? auth.currentUser.email.toLowerCase().trim() : "";
   const isAdmin = userRoles[currentUserEmail] === "admin";
-  const defaultInspector = allNicknames[currentUserEmail] || "";
+  const defaultInspector = allSurnames[currentUserEmail] || allNicknames[currentUserEmail] || "";
+
 
   if (!window.currentQrkDate) {
     const sInfo = getCurrentShiftInfo();
@@ -1596,18 +1668,80 @@ window.renderQrkSection = async function() {
   } else {
     actionBarHtml += '<span style="color:#94a3b8;font-size:12px;align-self:center;">Režim prohlížení (úpravy jen pro adminy)</span>';
   }
-  actionBarHtml += '<button id="downloadQrkBtn" onclick="window.downloadQrkPng()" style="background:#2563eb;color:white;border:none;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;">Stáhnout sledování</button>';
+  const dParts = window.currentQrkDate.split("-");
+  const currentKt = getIsoWeekNumber(new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2])));
 
-  let html = '';
+  actionBarHtml += '<button id="downloadQrkBtn" onclick="window.downloadQrkPng()" style="background:#2563eb;color:white;border:none;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;">Stáhnout sledování</button>';
+  actionBarHtml += '<button id="downloadQrkWeekBtn" onclick="window.downloadQrkWeekPngs()" style="background:#8b5cf6;color:white;border:none;padding:10px 20px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;">Stáhnout týden (KT ' + currentKt + ')</button>';
+
+  const curYear = Number(dParts[0]);
+  const jan4 = new Date(curYear, 0, 4);
+  const jan4Day = jan4.getDay() || 7;
+  const mondayWeek1 = new Date(curYear, 0, 4 - (jan4Day - 1));
+
+  let ktDropdownItems = "";
+  for (let w = 1; w <= 53; w++) {
+    const wMon = new Date(mondayWeek1);
+    wMon.setDate(mondayWeek1.getDate() + (w - 1) * 7);
+    const wSun = new Date(wMon);
+    wSun.setDate(wMon.getDate() + 6);
+    const rangeTxt = wMon.getDate() + "." + (wMon.getMonth() + 1) + ". – " + wSun.getDate() + "." + (wSun.getMonth() + 1) + ".";
+    const isSel = (w === currentKt);
+    const itemBg = isSel ? "rgba(139,92,246,0.3)" : "transparent";
+    const itemCol = isSel ? "#ffffff" : "#cbd5e1";
+    ktDropdownItems += '<div onclick="window.selectQrkKt(' + w + ')" style="padding:8px 12px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;background:' + itemBg + ';color:' + itemCol + ';font-size:12px;font-weight:800;white-space:nowrap;" onmouseover="this.style.background=\'rgba(139,92,246,0.2)\'" onmouseout="this.style.background=\'' + itemBg + '\'">';
+    ktDropdownItems += '<span>KT ' + w + '</span><span style="font-size:10px;opacity:0.6;font-weight:600;">' + rangeTxt + '</span>';
+    ktDropdownItems += '</div>';
+  }
+
+   let html = '';
   html += '<div style="text-align:center;margin-bottom:20px;display:flex;flex-direction:column;align-items:center;gap:12px;">';
   html += '<div style="display:flex;background:rgba(255,255,255,0.05);padding:4px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);">' + shiftTabsHtml + '</div>';
-  html += '<input type="date" value="' + window.currentQrkDate + '" onchange="window.changeQrkView(this.value,null)" style="background:none;border:none;color:#fff;font-size:18px;font-weight:900;text-align:center;cursor:pointer;outline:none;">';
+
+  // Sjednocený moderní panel: Symetrický přepínač dnů vlevo + oddělovač + přepínač KT vpravo
+  const czDateFormatted = String(Number(dParts[2])).padStart(2, "0") + "." + String(Number(dParts[1])).padStart(2, "0") + "." + dParts[0];
+
+  html += '<div style="position:relative;display:inline-flex;align-items:center;gap:10px;background:rgba(15,23,42,0.75);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:6px 8px;box-shadow:0 6px 20px rgba(0,0,0,0.4);">';
+  
+  // Levá část: Symetrický přepínač dnů se šipkami a ručním zadáním
+  html += '<div style="display:inline-flex;align-items:center;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:2px;">';
+  html += '<button onclick="window.shiftQrkDay(-1)" title="Předchozí den" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08);border:none;border-radius:7px;color:#cbd5e1;cursor:pointer;transition:0.2s;" onmouseover="this.style.background=\'rgba(255,255,255,0.18)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.08)\'">';
+  html += '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+  html += '</button>';
+  html += '<input type="text" value="' + czDateFormatted + '" onchange="window.parseQrkManualDate(this.value)" title="Klikni pro ruční úpravu data (např. 4.12.2026)" style="width:96px;height:26px;background:transparent;border:none;color:#fff;font-size:13px;font-weight:900;text-align:center;outline:none;padding:0 4px;">';
+  html += '<button onclick="window.shiftQrkDay(1)" title="Další den" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.08);border:none;border-radius:7px;color:#cbd5e1;cursor:pointer;transition:0.2s;" onmouseover="this.style.background=\'rgba(255,255,255,0.18)\'" onmouseout="this.style.background=\'rgba(255,255,255,0.08)\'">';
+  html += '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+  html += '</button>';
+  html += '</div>';
+
+  // Jemná svislá dělicí čára
+  html += '<div style="width:1px;height:24px;background:rgba(255,255,255,0.15);"></div>';
+
+  // Pravá část: Přepínač KT
+  html += '<div style="display:inline-flex;align-items:center;background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.35);border-radius:10px;padding:2px;">';
+  html += '<button onclick="window.shiftQrkWeek(-1)" title="Předchozí týden" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:rgba(139,92,246,0.18);border:none;border-radius:7px;color:#c4b5fd;cursor:pointer;transition:0.2s;" onmouseover="this.style.background=\'rgba(139,92,246,0.35)\'" onmouseout="this.style.background=\'rgba(139,92,246,0.18)\'">';
+  html += '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+  html += '</button>';
+  html += '<div onclick="window.toggleQrkKtMenu()" title="Vybrat týden ze seznamu" style="padding:0 10px;height:26px;display:flex;align-items:center;gap:5px;cursor:pointer;color:#fff;font-size:12px;font-weight:900;letter-spacing:0.5px;user-select:none;">';
+  html += '<span>KT ' + currentKt + '</span>';
+  html += '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+  html += '</div>';
+  html += '<button onclick="window.shiftQrkWeek(1)" title="Další týden" style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:rgba(139,92,246,0.18);border:none;border-radius:7px;color:#c4b5fd;cursor:pointer;transition:0.2s;" onmouseover="this.style.background=\'rgba(139,92,246,0.35)\'" onmouseout="this.style.background=\'rgba(139,92,246,0.18)\'">';
+  html += '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+  html += '</button>';
+  html += '</div>';
+
+  // Rozklikávací seznam týdnů zarovnaný pod celý panel
+  html += '<div id="qrkKtDropdown" style="display:none;position:absolute;top:46px;right:0;width:220px;max-height:260px;overflow-y:auto;background:#0f172a;border:1px solid rgba(139,92,246,0.45);border-radius:14px;padding:6px;z-index:2000;box-shadow:0 15px 35px rgba(0,0,0,0.85);">' + ktDropdownItems + '</div>';
+  html += '</div>';
+
   html += '</div>';
   html += '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:15px;">' + actionBarHtml + '</div>';
 
+
+
   html += '<div class="qrk-sheet-scroll">';
   html += '<div id="qrkPrintableSheet" class="qrk-paper">';
-
   // Horní hlavička papíru
   html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding:0 15px;">';
   html += '<div style="font-size:10px;font-weight:600;color:#222;padding-top:6px;">INTERNAL</div>';
@@ -1822,264 +1956,295 @@ window.saveQrkReport = async function() {
     setTimeout(function() { btn.innerText = "Uložit sledování"; }, 2000);
   }
 };
-window.downloadQrkPng = function() {
+// Výpočet čísla kalendářního týdne (ISO 8601)
+function getIsoWeekNumber(dateObj) {
+  const d = new Date(Date.UTC(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+// Pomocná funkce: Z jakýchkoliv dat QRK vykreslí ostrý Canvas
+function createQrkCanvasFromState(stateObj) {
+  const modelVal = stateObj.model || "";
+  const pocetVal = stateObj.pocetVozu || "";
+  const smenaVal = stateObj.smena || "";
+  const kontrVal = stateObj.kontroloval || "";
+  const datumVal = stateObj.datumText || "";
+
+  const scale = 2;
+  const W = 1050;
+  const H = 640;
+  const canvas = document.createElement("canvas");
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+
+  // Bílý papír
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#000000";
+
+  // Horní hlavička papíru
+  ctx.font = "600 10px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("INTERNAL", 35, 34);
+
+  ctx.textAlign = "right";
+  ctx.font = "bold 14px Arial";
+  ctx.fillText("Škoda Auto a.s.", W - 35, 34);
+  ctx.font = "bold 16px Arial";
+  ctx.fillText("Denní sledování závad QRK", W - 35, 54);
+
+  // Model uprostřed
+  ctx.textAlign = "center";
+  ctx.font = "bold 14px Arial";
+  ctx.fillText("Model: " + modelVal, W / 2, 74);
+
+  const x0 = 22;
+  const y0 = 84;
+  const cols = new Array(26, 30, 205, 32, 32, 36, 26, 26, 68, 68, 68, 68, 68, 68, 68, 68, 36);
+  const colX = [x0];
+  for (let i = 0; i < cols.length; i++) {
+    colX.push(colX[i] + cols[i]);
+  }
+  const tableW = colX[colX.length - 1] - x0;
+
+  const hRow1 = 30;
+  const hRow2 = 34;
+  const rowH = 21;
+  const numRows = stateObj.rows.length;
+  const tableH = hRow1 + hRow2 + numRows * rowH;
+
+  // Jemné tónování pod písmenem B
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fillRect(colX[9], y0, cols[9], hRow1);
+
+  // Zebra pruhy řádků
+  for (let r = 0; r < numRows; r++) {
+    const ry = y0 + hRow1 + hRow2 + r * rowH;
+    ctx.fillStyle = (r % 2 === 0) ? "#e5e7eb" : "#ffffff";
+    ctx.fillRect(x0, ry, tableW, rowH);
+  }
+
+  ctx.strokeStyle = "#000000";
+  const drawLine = function(x1, y1, x2, y2, lw) {
+    ctx.beginPath();
+    ctx.lineWidth = lw || 1;
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  drawLine(x0, y0, x0 + tableW, y0, 2);
+  drawLine(x0, y0 + hRow1, colX[5], y0 + hRow1, 1);
+  drawLine(colX[6], y0 + hRow1, x0 + tableW, y0 + hRow1, 1);
+  drawLine(x0, y0 + hRow1 + hRow2, x0 + tableW, y0 + hRow1 + hRow2, 1.5);
+
+  for (let r = 1; r <= numRows; r++) {
+    const ry = y0 + hRow1 + hRow2 + r * rowH;
+    drawLine(x0, ry, x0 + tableW, ry, r === numRows ? 2 : 1);
+  }
+
+  [0, 5, 6, 8, 10, 14, 17].forEach(function(ci) {
+    drawLine(colX[ci], y0, colX[ci], y0 + hRow1, (ci === 0 || ci === 17) ? 2 : 1);
+  });
+
+  for (let ci = 0; ci <= cols.length; ci++) {
+    const topY = (ci === 5) ? y0 : (y0 + hRow1);
+    drawLine(colX[ci], topY, colX[ci], y0 + tableH, (ci === 0 || ci === cols.length) ? 2 : 1);
+  }
+
+  // Texty v 1. řádku hlavičky
+  ctx.fillStyle = "#000000";
+  ctx.textAlign = "left";
+  ctx.font = "10px Arial";
+  ctx.fillText("Počet vozů:", colX[0] + 5, y0 + 11);
+  ctx.font = "bold 12px Arial";
+  ctx.fillText(pocetVal, colX[0] + 5, y0 + 25);
+
+  ctx.textAlign = "center";
+  ctx.font = "bold 8.5px Arial";
+  ctx.fillText("Alarm", colX[5] + cols[5] / 2, y0 + 22);
+  ctx.fillText("Vozy/", colX[5] + cols[5] / 2, y0 + 33);
+  ctx.fillText("hod", colX[5] + cols[5] / 2, y0 + 44);
+
+  ctx.font = "bold 9px Arial";
+  ctx.fillText("Součet", (colX[6] + colX[8]) / 2, y0 + 18);
+  ctx.fillText("Směna", colX[8] + cols[8] / 2, y0 + 18);
+  ctx.font = "bold 15px Arial";
+  ctx.fillText(smenaVal, colX[9] + cols[9] / 2, y0 + 20);
+
+  ctx.textAlign = "left";
+  ctx.font = "9px Arial";
+  ctx.fillText("Kontroloval:", colX[10] + 6, y0 + 18);
+  ctx.textAlign = "center";
+  ctx.font = "bold 15px Arial";
+  ctx.fillText(kontrVal, (colX[10] + colX[14]) / 2 + 20, y0 + 20);
+
+  ctx.textAlign = "left";
+  ctx.font = "9px Arial";
+  ctx.fillText("Dne:", colX[14] + 6, y0 + 18);
+  ctx.textAlign = "center";
+  ctx.font = "bold 14px Arial";
+  ctx.fillText(datumVal, (colX[14] + colX[17]) / 2 + 10, y0 + 20);
+
+  // Texty ve 2. řádku hlavičky
+  const yH2 = y0 + hRow1;
+  ctx.font = "bold 9px Arial";
+  ctx.fillText("Poř.", colX[0] + cols[0] / 2, yH2 + 20);
+  ctx.fillText("Tým", colX[1] + cols[1] / 2, yH2 + 20);
+  ctx.fillText("Operace", colX[2] + cols[2] / 2, yH2 + 20);
+  ctx.fillText("Viník", colX[3] + cols[3] / 2, yH2 + 20);
+  ctx.fillText("Záv.", colX[4] + cols[4] / 2, yH2 + 20);
+  ctx.font = "bold 12px Arial";
+  ctx.fillText("/", colX[6] + cols[6] / 2, yH2 + 21);
+  ctx.fillText("X", colX[7] + cols[7] / 2, yH2 + 21);
+
+  const allTimes = [
+    ["06:00-07:00", "07:00-08:00", "08:00-09:00", "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00", "13:00-14:00"],
+    ["14:00-15:00", "15:00-16:00", "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00", "20:00-21:00", "21:00-22:00"],
+    ["22:00-23:00", "23:00-00:00", "00:00-01:00", "01:00-02:00", "02:00-03:00", "03:00-04:00", "04:00-05:00", "05:00-06:00"]
+  ];
+  for (let h = 0; h < 8; h++) {
+    const leftX = colX[8 + h] + 3;
+    const rightX = colX[8 + h] + cols[8 + h] - 3;
+    ctx.textAlign = "left";
+    ctx.font = "bold 8px Arial";
+    ctx.fillText((h + 1) + ". hod", leftX, yH2 + 10);
+
+    ctx.textAlign = "right";
+    ctx.font = "6.5px Arial";
+    ctx.fillText(allTimes[0][h], rightX, yH2 + 10);
+    ctx.fillText(allTimes[1][h], rightX, yH2 + 20);
+    ctx.fillText(allTimes[2][h], rightX, yH2 + 30);
+  }
+  ctx.textAlign = "center";
+  ctx.font = "bold 8.5px Arial";
+  ctx.fillText("Info", colX[16] + cols[16] / 2, yH2 + 11);
+
+  // Data v řádcích
+  stateObj.rows.forEach(function(row, rIdx) {
+    const ry = y0 + hRow1 + hRow2 + rIdx * rowH;
+    const midY = ry + 14;
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "center";
+    ctx.font = "bold 10px Arial";
+    ctx.fillText(row.por || "", colX[0] + cols[0] / 2, midY);
+    ctx.fillText(row.typ || "", colX[1] + cols[1] / 2, midY);
+    ctx.textAlign = "left";
+    ctx.fillText(row.operace || "", colX[2] + 4, midY);
+    ctx.textAlign = "center";
+    ctx.fillText(row.vinik || "", colX[3] + cols[3] / 2, midY);
+    ctx.fillText(row.zav || "", colX[4] + cols[4] / 2, midY);
+    ctx.fillText(row.alarm || "", colX[5] + cols[5] / 2, midY);
+
+    let cSlash = 0, cX = 0;
+    row.slots.forEach(function(s) {
+      if (s === "/") cSlash++;
+      if (s === "X") cX++;
+    });
+
+    ctx.font = "bold 11px Arial";
+    ctx.fillStyle = cSlash > 0 ? "#1d4ed8" : "#000000";
+    ctx.fillText(cSlash > 0 ? String(cSlash) : "-", colX[6] + cols[6] / 2, midY);
+    ctx.fillStyle = cX > 0 ? "#dc2626" : "#000000";
+    ctx.fillText(cX > 0 ? String(cX) : "-", colX[7] + cols[7] / 2, midY);
+
+    for (let h = 0; h < 8; h++) {
+      const slotW = cols[8 + h] / 6;
+      for (let m = 0; m < 6; m++) {
+        const val = row.slots[h * 6 + m];
+        if (val) {
+          ctx.fillStyle = (val === "X") ? "#dc2626" : "#1d4ed8";
+          ctx.font = "bold 12px Arial";
+          ctx.fillText(val, colX[8 + h] + m * slotW + slotW / 2, midY + 1);
+        }
+      }
+    }
+
+    ctx.fillStyle = "#000000";
+    ctx.textAlign = "left";
+    ctx.font = "bold 10px Arial";
+    ctx.fillText(row.info || "", colX[16] + 4, midY);
+  });
+
+  // Spodní spojený obdélník přes celou šířku tabulky, rozdělený na 2 poloviny
+  const boxX = x0;
+  const boxY = y0 + tableH;
+  const boxW = tableW;
+  const boxH = 56;
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  drawLine(boxX + boxW / 2, boxY, boxX + boxW / 2, boxY + boxH, 1.5);
+
+  const legX = boxX + boxW / 2 + 8;
+  ctx.fillStyle = "#000000";
+  ctx.textAlign = "left";
+  ctx.font = "7.5px Arial";
+  ctx.fillText("Indexy závad dle KKV", legX, boxY + 11);
+  ctx.fillText("X        Opravená závada", legX, boxY + 21);
+  ctx.fillText("/         Neopravená závada", legX, boxY + 31);
+  ctx.font = "bold 7.5px Arial";
+  ctx.fillText("Červená - závada vyhledaná pracovníkem QRK a nezaznamenaná v KKV", legX, boxY + 42);
+  ctx.fillText("Modrá - závada zaznamenaná v KKV", legX, boxY + 52);
+
+  // Patička
+  const footY = boxY + boxH + 18;
+  ctx.font = "7px Arial";
+  ctx.textAlign = "left";
+  ctx.fillText("Ev. č. / Reg. No.: PF 001 S1", 35, footY);
+  ctx.fillText("Platnost od / Valid from: 01. 01. 2024", 35, footY + 10);
+  ctx.fillText("Ověřeno dne/ Verified:", 35, footY + 20);
+
+  ctx.textAlign = "center";
+  ctx.fillText("Škoda Auto a.s., tř. Václava Klementa 869, Mladá Boleslav II, 293 01 Mladá Boleslav, Czech Republic", W / 2, footY + 20);
+
+  ctx.textAlign = "right";
+  ctx.font = "600 7px Arial";
+  ctx.fillText("INTERNÍ/INTERNAL      1/1", W - 35, footY + 20);
+
+  return canvas;
+}
+
+// 1. STAŽENÍ JEDNOHO AKTUÁLNÍHO DNE (PNG)
+// 1. STAŽENÍ JEDNOHO AKTUÁLNÍHO DNE (PNG - POUZE POKUD JE DEN ULOŽENÝ V DB)
+window.downloadQrkPng = async function() {
   const btn = document.getElementById("downloadQrkBtn");
   if (!currentQrkState) return;
 
   const origText = btn ? btn.innerText : "Stáhnout sledování";
-  if (btn) btn.innerText = "Generuji obrázek...";
+  if (btn) btn.innerText = "Ověřuji uložení...";
 
   try {
-    // Načteme aktuální hodnoty z políček
-    const modelVal = document.getElementById("qrkModel").value || "";
-    const pocetVal = document.getElementById("qrkPocetVozu").value || "";
-    const smenaVal = document.getElementById("qrkSmena").value || "";
-    const kontrVal = document.getElementById("qrkKontroloval").value || "";
-    const datumVal = document.getElementById("qrkDatumText").value || "";
+    let dbS = window.currentQrkShift.toLowerCase();
+    if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
+    else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
+    else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
 
-    const scale = 2;
-    const W = 1050;
-    const H = 640;
-    const canvas = document.createElement("canvas");
-    canvas.width = W * scale;
-    canvas.height = H * scale;
-    const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale);
+    const docId = window.currentQrkDate + "_" + dbS;
+    const snap = await getDoc(doc(db, "qrk_reports", docId));
 
-    // Bílý papír
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#000000";
-
-    // Horní hlavička papíru
-    ctx.font = "600 10px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("INTERNAL", 35, 34);
-
-    ctx.textAlign = "right";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText("Škoda Auto a.s.", W - 35, 34);
-    ctx.font = "bold 16px Arial";
-    ctx.fillText("Denní sledování závad QRK", W - 35, 54);
-
-    // Model uprostřed
-    ctx.textAlign = "center";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText("Model: " + modelVal, W / 2, 74);
-
-    // Rozměry sloupců tabulky (celkem 17 sloupců)
-    const x0 = 22;
-    const y0 = 84;
-    const cols = new Array(26, 30, 205, 32, 32, 36, 26, 26, 68, 68, 68, 68, 68, 68, 68, 68, 36);
-    const colX = [x0];
-    for (let i = 0; i < cols.length; i++) {
-      colX.push(colX[i] + cols[i]);
-    }
-    const tableW = colX[colX.length - 1] - x0;
-
-    const hRow1 = 30;
-    const hRow2 = 34;
-    const rowH = 21;
-    const numRows = currentQrkState.rows.length;
-    const tableH = hRow1 + hRow2 + numRows * rowH;
-
-    // Jemné tónování pod písmenem B (sloupec index 9)
-    ctx.fillStyle = "#f1f5f9";
-    ctx.fillRect(colX[9], y0, cols[9], hRow1);
-
-    // Zebra pruhy řádků (0, 2, 4... šedé)
-    for (let r = 0; r < numRows; r++) {
-      const ry = y0 + hRow1 + hRow2 + r * rowH;
-      ctx.fillStyle = (r % 2 === 0) ? "#e5e7eb" : "#ffffff";
-      ctx.fillRect(x0, ry, tableW, rowH);
+    if (!snap.exists()) {
+      alert("Tento den (" + window.currentQrkDate + " – " + window.currentQrkShift + ") ještě není uložený. Nejdřív klikni na Uložit sledování.");
+      return;
     }
 
-    // Mřížka tabulky
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = 1;
+    if (btn) btn.innerText = "Generuji obrázek...";
 
-    // Vodorovné čáry
-    const drawLine = function(x1, y1, x2, y2, lw) {
-      ctx.beginPath();
-      ctx.lineWidth = lw || 1;
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
+    const tempState = {
+      model: document.getElementById("qrkModel").value || "",
+      pocetVozu: document.getElementById("qrkPocetVozu").value || "",
+      smena: document.getElementById("qrkSmena").value || "",
+      kontroloval: document.getElementById("qrkKontroloval").value || "",
+      datumText: document.getElementById("qrkDatumText").value || "",
+      rows: currentQrkState.rows
     };
 
-    drawLine(x0, y0, x0 + tableW, y0, 2);
-    drawLine(x0, y0 + hRow1, colX[5], y0 + hRow1, 1);
-    drawLine(colX[6], y0 + hRow1, x0 + tableW, y0 + hRow1, 1);
-    drawLine(x0, y0 + hRow1 + hRow2, x0 + tableW, y0 + hRow1 + hRow2, 1.5);
-
-    for (let r = 1; r <= numRows; r++) {
-      const ry = y0 + hRow1 + hRow2 + r * rowH;
-      drawLine(x0, ry, x0 + tableW, ry, r === numRows ? 2 : 1);
-    }
-
-    // Svislé čáry v 1. řádku hlavičky (bez čáry mezi Směna a B)
-    [0, 5, 6, 8, 10, 14, 17].forEach(function(ci) {
-      drawLine(colX[ci], y0, colX[ci], y0 + hRow1, (ci === 0 || ci === 17) ? 2 : 1);
-    });
-
-    // Svislé čáry od 2. řádku hlavičky dolů
-    for (let ci = 0; ci <= cols.length; ci++) {
-      const topY = (ci === 5) ? y0 : (y0 + hRow1);
-      drawLine(colX[ci], topY, colX[ci], y0 + tableH, (ci === 0 || ci === cols.length) ? 2 : 1);
-    }
-
-    // Texty v 1. řádku hlavičky
-    ctx.fillStyle = "#000000";
-    ctx.textAlign = "left";
-    ctx.font = "10px Arial";
-    ctx.fillText("Počet vozů:", colX[0] + 5, y0 + 11);
-    ctx.font = "bold 12px Arial";
-    ctx.fillText(pocetVal, colX[0] + 5, y0 + 25);
-
-    ctx.textAlign = "center";
-    ctx.font = "bold 8.5px Arial";
-    ctx.fillText("Alarm", colX[5] + cols[5] / 2, y0 + 22);
-    ctx.fillText("Vozy/", colX[5] + cols[5] / 2, y0 + 33);
-    ctx.fillText("hod", colX[5] + cols[5] / 2, y0 + 44);
-
-    ctx.font = "bold 9px Arial";
-    ctx.fillText("Součet", (colX[6] + colX[8]) / 2, y0 + 18);
-    ctx.fillText("Směna", colX[8] + cols[8] / 2, y0 + 18);
-    ctx.font = "bold 15px Arial";
-    ctx.fillText(smenaVal, colX[9] + cols[9] / 2, y0 + 20);
-
-    ctx.textAlign = "left";
-    ctx.font = "9px Arial";
-    ctx.fillText("Kontroloval:", colX[10] + 6, y0 + 18);
-    ctx.textAlign = "center";
-    ctx.font = "bold 15px Arial";
-    ctx.fillText(kontrVal, (colX[10] + colX[14]) / 2 + 20, y0 + 20);
-
-    ctx.textAlign = "left";
-    ctx.font = "9px Arial";
-    ctx.fillText("Dne:", colX[14] + 6, y0 + 18);
-    ctx.textAlign = "center";
-    ctx.font = "bold 14px Arial";
-    ctx.fillText(datumVal, (colX[14] + colX[17]) / 2 + 10, y0 + 20);
-
-    // Texty ve 2. řádku hlavičky
-    const yH2 = y0 + hRow1;
-    ctx.font = "bold 9px Arial";
-    ctx.fillText("Poř.", colX[0] + cols[0] / 2, yH2 + 20);
-    ctx.fillText("Tým", colX[1] + cols[1] / 2, yH2 + 20);
-    ctx.fillText("Operace", colX[2] + cols[2] / 2, yH2 + 20);
-    ctx.fillText("Viník", colX[3] + cols[3] / 2, yH2 + 20);
-    ctx.fillText("Záv.", colX[4] + cols[4] / 2, yH2 + 20);
-    ctx.font = "bold 12px Arial";
-    ctx.fillText("/", colX[6] + cols[6] / 2, yH2 + 21);
-    ctx.fillText("X", colX[7] + cols[7] / 2, yH2 + 21);
-
-    const allTimes = [
-      ["06:00-07:00", "07:00-08:00", "08:00-09:00", "09:00-10:00", "10:00-11:00", "11:00-12:00", "12:00-13:00", "13:00-14:00"],
-      ["14:00-15:00", "15:00-16:00", "16:00-17:00", "17:00-18:00", "18:00-19:00", "19:00-20:00", "20:00-21:00", "21:00-22:00"],
-      ["22:00-23:00", "23:00-00:00", "00:00-01:00", "01:00-02:00", "02:00-03:00", "03:00-04:00", "04:00-05:00", "05:00-06:00"]
-    ];
-       for (let h = 0; h < 8; h++) {
-      const leftX = colX[8 + h] + 3;
-      const rightX = colX[8 + h] + cols[8 + h] - 3;
-      ctx.textAlign = "left";
-      ctx.font = "bold 8px Arial";
-      ctx.fillText((h + 1) + ". hod", leftX, yH2 + 10);
-
-      ctx.textAlign = "right";
-      ctx.font = "6.5px Arial";
-      ctx.fillText(allTimes[0][h], rightX, yH2 + 10);
-      ctx.fillText(allTimes[1][h], rightX, yH2 + 20);
-      ctx.fillText(allTimes[2][h], rightX, yH2 + 30);
-    }
-    ctx.textAlign = "center";
-    ctx.font = "bold 8.5px Arial";
-    ctx.fillText("Info", colX[16] + cols[16] / 2, yH2 + 11);
-
-    // Data v řádcích
-    currentQrkState.rows.forEach(function(row, rIdx) {
-      const ry = y0 + hRow1 + hRow2 + rIdx * rowH;
-      const midY = ry + 14;
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "center";
-      ctx.font = "bold 10px Arial";
-      ctx.fillText(row.por || "", colX[0] + cols[0] / 2, midY);
-      ctx.fillText(row.typ || "", colX[1] + cols[1] / 2, midY);
-      ctx.textAlign = "left";
-      ctx.fillText(row.operace || "", colX[2] + 4, midY);
-      ctx.textAlign = "center";
-      ctx.fillText(row.vinik || "", colX[3] + cols[3] / 2, midY);
-      ctx.fillText(row.zav || "", colX[4] + cols[4] / 2, midY);
-      ctx.fillText(row.alarm || "", colX[5] + cols[5] / 2, midY);
-
-      let cSlash = 0, cX = 0;
-      row.slots.forEach(function(s) {
-        if (s === "/") cSlash++;
-        if (s === "X") cX++;
-      });
-
-      ctx.font = "bold 11px Arial";
-      ctx.fillStyle = cSlash > 0 ? "#1d4ed8" : "#000000";
-      ctx.fillText(cSlash > 0 ? String(cSlash) : "-", colX[6] + cols[6] / 2, midY);
-      ctx.fillStyle = cX > 0 ? "#dc2626" : "#000000";
-      ctx.fillText(cX > 0 ? String(cX) : "-", colX[7] + cols[7] / 2, midY);
-
-      // Sloty po 10 minutách
-      for (let h = 0; h < 8; h++) {
-        const slotW = cols[8 + h] / 6;
-        for (let m = 0; m < 6; m++) {
-          const val = row.slots[h * 6 + m];
-          if (val) {
-            ctx.fillStyle = (val === "X") ? "#dc2626" : "#1d4ed8";
-            ctx.font = "bold 12px Arial";
-            ctx.fillText(val, colX[8 + h] + m * slotW + slotW / 2, midY + 1);
-          }
-        }
-      }
-
-      ctx.fillStyle = "#000000";
-      ctx.textAlign = "left";
-      ctx.font = "bold 10px Arial";
-      ctx.fillText(row.info || "", colX[16] + 4, midY);
-    });
-
-       // Spodní spojený obdélník přes celou šířku tabulky (x0 až x0 + tableW), rozdělený na 2 poloviny
-    const boxX = x0;
-    const boxY = y0 + tableH;
-    const boxW = tableW;
-    const boxH = 56;
-    ctx.strokeStyle = "#000000";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(boxX, boxY, boxW, boxH);
-    drawLine(boxX + boxW / 2, boxY, boxX + boxW / 2, boxY + boxH, 1.5);
-
-    const legX = boxX + boxW / 2 + 8;
-    ctx.fillStyle = "#000000";
-    ctx.textAlign = "left";
-    ctx.font = "7.5px Arial";
-    ctx.fillText("Indexy závad dle KKV", legX, boxY + 11);
-    ctx.fillText("X        Opravená závada", legX, boxY + 21);
-    ctx.fillText("/         Neopravená závada", legX, boxY + 31);
-    ctx.font = "bold 7.5px Arial";
-    ctx.fillText("Červená - závada vyhledaná pracovníkem QRK a nezaznamenaná v KKV", legX, boxY + 42);
-    ctx.fillText("Modrá - závada zaznamenaná v KKV", legX, boxY + 52);
-
-    // Patička
-    const footY = boxY + boxH + 18;
-    ctx.font = "7px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("Ev. č. / Reg. No.: PF 001 S1", 35, footY);
-    ctx.fillText("Platnost od / Valid from: 01. 01. 2024", 35, footY + 10);
-    ctx.fillText("Ověřeno dne/ Verified:", 35, footY + 20);
-
-    ctx.textAlign = "center";
-    ctx.fillText("Škoda Auto a.s., tř. Václava Klementa 869, Mladá Boleslav II, 293 01 Mladá Boleslav, Czech Republic", W / 2, footY + 20);
-
-    ctx.textAlign = "right";
-    ctx.font = "600 7px Arial";
-    ctx.fillText("INTERNÍ/INTERNAL      1/1", W - 35, footY + 20);
-
-    // Stažení souboru
+    const canvas = createQrkCanvasFromState(tempState);
     const link = document.createElement("a");
     link.download = "QRK_" + window.currentQrkDate + "_" + window.currentQrkShift + ".png";
     link.href = canvas.toDataURL("image/png");
@@ -2092,6 +2257,60 @@ window.downloadQrkPng = function() {
   } finally {
     if (btn) btn.innerText = origText;
   }
+};
+
+// 2. STAŽENÍ VŠECH ULOŽENÝCH DNŮ Z VYBRANÉHO KALENDÁŘNÍHO TÝDNE (PŘÍMO PNG)
+window.downloadQrkWeekPngs = async function() {
+const btn = document.getElementById("downloadQrkWeekBtn");
+const origText = btn ? btn.innerText : "Stáhnout týden";
+try {
+if (btn) btn.innerText = "Hledám uložené dny...";
+const parts = window.currentQrkDate.split("-");
+const selectedDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+const dayOfWeek = selectedDate.getDay();
+const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+const monday = new Date(selectedDate);
+monday.setDate(selectedDate.getDate() + diffToMonday);
+const ktNum = getIsoWeekNumber(monday);
+let dbS = window.currentQrkShift.toLowerCase();
+if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
+else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
+else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
+let foundCount = 0;
+// Projdeme pondělí až neděli vybraného týdne a stáhneme jen uložené dny
+for (let i = 0; i < 7; i++) {
+const curDay = new Date(monday);
+curDay.setDate(monday.getDate() + i);
+const y = curDay.getFullYear();
+const m = String(curDay.getMonth() + 1).padStart(2, "0");
+const d = String(curDay.getDate()).padStart(2, "0");
+const isoStr = y + "-" + m + "-" + d;
+const docId = isoStr + "_" + dbS;
+const snap = await getDoc(doc(db, "qrk_reports", docId));
+if (snap.exists()) {
+foundCount++;
+if (btn) btn.innerText = "Stahuji (" + foundCount + ")...";
+const data = snap.data();
+const canvas = createQrkCanvasFromState(data);
+const link = document.createElement("a");
+link.download = "QRK_KT" + ktNum + "" + isoStr + "" + window.currentQrkShift + ".png";
+link.href = canvas.toDataURL("image/png");
+document.body.appendChild(link);
+link.click();
+document.body.removeChild(link);
+// Krátká pauza 300 ms, aby prohlížeč nezahodil žádný ze souborů
+await new Promise(function(resolve) { setTimeout(resolve, 300); });
+}
+}
+if (foundCount === 0) {
+alert("V KT " + ktNum + " nejsou pro směnu " + window.currentQrkShift + " uložené žádné záznamy.");
+}
+} catch (e) {
+console.error("Chyba při týdenním exportu:", e);
+alert("Chyba při stahování týdne: " + e.message);
+} finally {
+if (btn) btn.innerText = origText;
+}
 };
 </script>
 </body>
