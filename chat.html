@@ -2259,58 +2259,96 @@ window.downloadQrkPng = async function() {
   }
 };
 
-// 2. STAŽENÍ VŠECH ULOŽENÝCH DNŮ Z VYBRANÉHO KALENDÁŘNÍHO TÝDNE (PŘÍMO PNG)
+// 2. STAŽENÍ VŠECH ULOŽENÝCH DNŮ Z VYBRANÉHO KALENDÁŘNÍHO TÝDNE (PŘÍMO PNG + PODPORA IPHONE)
 window.downloadQrkWeekPngs = async function() {
-const btn = document.getElementById("downloadQrkWeekBtn");
-const origText = btn ? btn.innerText : "Stáhnout týden";
-try {
-if (btn) btn.innerText = "Hledám uložené dny...";
-const parts = window.currentQrkDate.split("-");
-const selectedDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-const dayOfWeek = selectedDate.getDay();
-const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
-const monday = new Date(selectedDate);
-monday.setDate(selectedDate.getDate() + diffToMonday);
-const ktNum = getIsoWeekNumber(monday);
-let dbS = window.currentQrkShift.toLowerCase();
-if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
-else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
-else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
-let foundCount = 0;
-// Projdeme pondělí až neděli vybraného týdne a stáhneme jen uložené dny
-for (let i = 0; i < 7; i++) {
-const curDay = new Date(monday);
-curDay.setDate(monday.getDate() + i);
-const y = curDay.getFullYear();
-const m = String(curDay.getMonth() + 1).padStart(2, "0");
-const d = String(curDay.getDate()).padStart(2, "0");
-const isoStr = y + "-" + m + "-" + d;
-const docId = isoStr + "_" + dbS;
-const snap = await getDoc(doc(db, "qrk_reports", docId));
-if (snap.exists()) {
-foundCount++;
-if (btn) btn.innerText = "Stahuji (" + foundCount + ")...";
-const data = snap.data();
-const canvas = createQrkCanvasFromState(data);
-const link = document.createElement("a");
-link.download = "QRK_KT" + ktNum + "" + isoStr + "" + window.currentQrkShift + ".png";
-link.href = canvas.toDataURL("image/png");
-document.body.appendChild(link);
-link.click();
-document.body.removeChild(link);
-// Krátká pauza 300 ms, aby prohlížeč nezahodil žádný ze souborů
-await new Promise(function(resolve) { setTimeout(resolve, 300); });
-}
-}
-if (foundCount === 0) {
-alert("V KT " + ktNum + " nejsou pro směnu " + window.currentQrkShift + " uložené žádné záznamy.");
-}
-} catch (e) {
-console.error("Chyba při týdenním exportu:", e);
-alert("Chyba při stahování týdne: " + e.message);
-} finally {
-if (btn) btn.innerText = origText;
-}
+  const btn = document.getElementById("downloadQrkWeekBtn");
+  const origText = btn ? btn.innerText : "Stáhnout týden";
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  try {
+    if (btn) btn.innerText = "Hledám uložené dny...";
+    const parts = window.currentQrkDate.split("-");
+    const selectedDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    const dayOfWeek = selectedDate.getDay();
+    const diffToMonday = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+    const monday = new Date(selectedDate);
+    monday.setDate(selectedDate.getDate() + diffToMonday);
+    const ktNum = getIsoWeekNumber(monday);
+
+    let dbS = window.currentQrkShift.toLowerCase();
+    if (dbS.indexOf('ranní') !== -1) dbS = 'ranni';
+    else if (dbS.indexOf('odpo') !== -1) dbS = 'odpo';
+    else if (dbS.indexOf('noční') !== -1) dbS = 'noc';
+
+    let foundCount = 0;
+    const iosFiles = []; // Pole souborů pro iPhone
+
+    for (let i = 0; i < 7; i++) {
+      const curDay = new Date(monday);
+      curDay.setDate(monday.getDate() + i);
+      const y = curDay.getFullYear();
+      const m = String(curDay.getMonth() + 1).padStart(2, "0");
+      const d = String(curDay.getDate()).padStart(2, "0");
+      const isoStr = y + "-" + m + "-" + d;
+      const docId = isoStr + "_" + dbS;
+
+      const snap = await getDoc(doc(db, "qrk_reports", docId));
+      if (snap.exists()) {
+        foundCount++;
+        if (btn) btn.innerText = "Připravuji (" + foundCount + ")...";
+        const data = snap.data();
+        const canvas = createQrkCanvasFromState(data);
+        const fileName = "QRK_KT" + ktNum + "_" + isoStr + "_" + window.currentQrkShift + ".png";
+
+        if (isIOS) {
+          // Pro iPhone převedeme canvas na skutečný soubor PNG
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+          if (blob) {
+            iosFiles.push(new File([blob], fileName, { type: "image/png" }));
+          }
+        } else {
+          // Klasické stažení pro Android a PC
+          const link = document.createElement("a");
+          link.download = fileName;
+          link.href = canvas.toDataURL("image/png");
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
+      }
+    }
+
+    if (foundCount === 0) {
+      alert("V KT " + ktNum + " nejsou pro směnu " + window.currentQrkShift + " uložené žádné záznamy.");
+      return;
+    }
+
+    // Spuštění iOS menu pro hromadné uložení obrázků
+    if (isIOS && iosFiles.length > 0) {
+      if (navigator.canShare && navigator.canShare({ files: iosFiles })) {
+        await navigator.share({
+          files: iosFiles,
+          title: "QRK KT " + ktNum
+        });
+      } else {
+        // Záložní varianta pro starší iOS: otevře obrázky na nových kartách
+        iosFiles.forEach(file => {
+          const url = URL.createObjectURL(file);
+          window.open(url, "_blank");
+        });
+      }
+    }
+
+  } catch (e) {
+    // Ignorujeme chybu, pokud uživatel na iPhonu sám zavře okno sdílení křížkem
+    if (e.name !== "AbortError") {
+      console.error("Chyba při týdenním exportu:", e);
+      alert("Chyba při stahování týdne: " + e.message);
+    }
+  } finally {
+    if (btn) btn.innerText = origText;
+  }
 };
 </script>
 </body>
