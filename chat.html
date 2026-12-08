@@ -2210,13 +2210,14 @@ function createQrkCanvasFromState(stateObj) {
   return canvas;
 }
 
-// 1. STAŽENÍ JEDNOHO AKTUÁLNÍHO DNE (PNG)
-// 1. STAŽENÍ JEDNOHO AKTUÁLNÍHO DNE (PNG - POUZE POKUD JE DEN ULOŽENÝ V DB)
+// 1. STAŽENÍ JEDNOHO AKTUÁLNÍHO DNE (PNG - POUZE POKUD JE DEN ULOŽENÝ V DB + PODPORA IPHONE)
 window.downloadQrkPng = async function() {
   const btn = document.getElementById("downloadQrkBtn");
   if (!currentQrkState) return;
 
   const origText = btn ? btn.innerText : "Stáhnout sledování";
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
   if (btn) btn.innerText = "Ověřuji uložení...";
 
   try {
@@ -2245,20 +2246,45 @@ window.downloadQrkPng = async function() {
     };
 
     const canvas = createQrkCanvasFromState(tempState);
-    const link = document.createElement("a");
-    link.download = "QRK_" + window.currentQrkDate + "_" + window.currentQrkShift + ".png";
-    link.href = canvas.toDataURL("image/png");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const fileName = "QRK_" + window.currentQrkDate + "_" + window.currentQrkShift + ".png";
+
+    if (isIOS) {
+      // Speciální postup pro iPhone (iOS)
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (blob) {
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: fileName
+          });
+        } else {
+          // Záložní varianta pro starší iOS: otevře obrázek na nové kartě
+          const url = URL.createObjectURL(blob);
+          window.open(url, "_blank");
+        }
+      }
+    } else {
+      // Klasické stažení pro Android a PC
+      const link = document.createElement("a");
+      link.download = fileName;
+      link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
   } catch (e) {
-    console.error("Chyba kreslení:", e);
-    alert("Chyba: " + e.message);
+    // Ignorujeme chybu, pokud uživatel na iPhonu okno sdílení sám zavře
+    if (e.name !== "AbortError") {
+      console.error("Chyba kreslení:", e);
+      alert("Chyba: " + e.message);
+    }
   } finally {
     if (btn) btn.innerText = origText;
   }
 };
-
+    
 // 2. STAŽENÍ VŠECH ULOŽENÝCH DNŮ Z VYBRANÉHO KALENDÁŘNÍHO TÝDNE (PŘÍMO PNG + PODPORA IPHONE)
 window.downloadQrkWeekPngs = async function() {
   const btn = document.getElementById("downloadQrkWeekBtn");
